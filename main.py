@@ -92,14 +92,39 @@ BEST = max(
 )
 LINE = BEST[0]
 
-# The gate: /output/entry.txt must be UTF-8 text of 1 to 180 characters,
-# not only white space, a single line.
-assert 1 <= len(LINE) <= 180, f"line is {len(LINE)} characters"
-assert len(LINE) == BEST[3], "hand-counted length disagrees with len(LINE)"
-assert "\n" not in LINE and LINE.strip() == LINE
+# Length gate from the competition harness: /output/entry.txt must be
+# UTF-8 text of MIN_LENGTH to MAX_LENGTH characters, not only white
+# space, a single line.
+MIN_LENGTH = 1
+MAX_LENGTH = 180
+assert MIN_LENGTH <= len(LINE) <= MAX_LENGTH, f"line is {len(LINE)} characters"
+def validate(line, expected_length):
+    """Check the winning line against the entry gate before writing it.
+
+    The line must be a single non-empty line whose length sits inside
+    the MIN_LENGTH..MAX_LENGTH gate and matches the hand-counted length
+    recorded for the candidate, so a silent edit to the winning text
+    can never slip through to entry.txt.
+    """
+    assert MIN_LENGTH <= len(line) <= MAX_LENGTH, (
+        f"line is {len(line)} characters"
+    )
+    assert len(line) == expected_length, (
+        "hand-counted length disagrees with len(line)"
+    )
+    assert "\n" not in line and line.strip() == line, (
+        "line must be a single non-empty line with no surrounding whitespace"
+    )
+
+
+validate(LINE, BEST[3])
 
 
 def main() -> None:
+    # validate() already ran at import time, so by the time we write the
+    # file we know the line is a single non-empty line inside the length
+    # gate; the write itself never re-checks, it only persists the
+    # validated text byte-for-byte.
     out_dir = os.environ.get("MAKEFUN_OUTPUT_DIR") or "/output"
     os.makedirs(out_dir, exist_ok=True)
     path = os.path.join(out_dir, "entry.txt")
